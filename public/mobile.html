@@ -2,611 +2,1059 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Pashupatinath Companion Guide</title>
-  <!-- Load Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- Load HTML5 QR Code scanning library -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  
+
   <style>
     :root {
-      --paper: #f8fafc;
-      --card: #ffffff;
-      --gold: #b45309;
+      --gold: #f59e0b;
       --gold-light: #fef3c7;
-      --gold-dark: #78350f;
-      --ink: #0f172a;
-      --muted: #64748b;
+      --gold-dark: #b45309;
+      --ink: #ffffff;
+      --muted: #94a3b8;
       --success: #10b981;
       --error: #ef4444;
-      --border-color: rgba(180, 83, 9, 0.08);
+      --card-bg: rgba(8, 12, 24, 0.82);
+      --card-border: rgba(245, 158, 11, 0.2);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    body {
-      background-color: var(--paper);
-      background-image: 
-        radial-gradient(circle at 0% 0%, rgba(180, 83, 9, 0.04) 0%, transparent 40%),
-        radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.03) 0%, transparent 40%);
-      color: var(--ink);
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
       font-family: 'Plus Jakarta Sans', sans-serif;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      padding: 20px 16px;
+      color: var(--ink);
+      background: #000;
       -webkit-tap-highlight-color: transparent;
     }
 
-    header {
-      text-align: center;
-      padding: 12px 0 20px;
-      border-bottom: 1px solid rgba(180, 83, 9, 0.08);
-      margin-bottom: 24px;
+    /* ─── CAMERA LAYER (always behind everything) ─── */
+    #mobile-reader {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+    #mobile-reader video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
     }
 
-    header h1 {
-      font-size: 1.25rem;
-      font-weight: 850;
+    /* dark vignette so overlays are readable */
+    .camera-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(5,7,14,0.25) 0%, rgba(5,7,14,0.72) 100%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* ─── VIEWFINDER ─── */
+    .viewfinder {
+      position: fixed;
+      top: 50%; left: 50%;
+      width: 250px; height: 250px;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      pointer-events: none;
+      border-radius: 22px;
+      border: 2px dashed rgba(255,255,255,0.15);
+      transition: all 0.4s ease;
+      opacity: 0.2;
+    }
+    .viewfinder.active {
+      border-color: var(--gold);
+      border-style: solid;
+      opacity: 1;
+      box-shadow: 0 0 30px rgba(245,158,11,0.35),
+                  inset 0 0 20px rgba(245,158,11,0.05);
+    }
+    /* corner brackets */
+    .viewfinder::before, .viewfinder::after {
+      content: '';
+      position: absolute;
+      width: 28px; height: 28px;
+      border-color: var(--gold);
+      border-style: solid;
+    }
+    .viewfinder::before { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-radius: 10px 0 0 0; }
+    .viewfinder::after  { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-radius: 0 0 10px 0; }
+    .viewfinder.active .laser {
+      display: block;
+    }
+    .laser {
+      display: none;
+      position: absolute;
+      left: 5%; right: 5%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      border-radius: 2px;
+      animation: scanLaser 1.8s ease-in-out infinite;
+      box-shadow: 0 0 8px var(--gold);
+    }
+    @keyframes scanLaser {
+      0%   { top: 10%; opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 1; }
+      100% { top: 90%; opacity: 0; }
+    }
+
+    /* ─── FLASH FEEDBACK ─── */
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.05s;
+      background: white;
+    }
+
+    /* ─── TOP STATUS BAR ─── */
+    .top-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 12px;
+      background: linear-gradient(180deg, rgba(5,7,14,0.9) 0%, transparent 100%);
+    }
+    .top-bar-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-shadow: 0 0 10px rgba(245,158,11,0.5);
+    }
+    .stop-pill {
+      background: rgba(245,158,11,0.15);
+      border: 1px solid var(--gold);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
       color: var(--gold);
       letter-spacing: 0.5px;
+    }
+
+    /* ─── AR COMPASS ARROW ─── */
+    .ar-compass {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    .ar-compass.hidden { opacity: 0; pointer-events: none; }
+    .ar-compass-ring {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: rgba(8, 12, 24, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(245,158,11,0.3);
+      box-shadow: 0 0 30px rgba(0,0,0,0.5);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      animation: floatNav 3.5s ease-in-out infinite;
     }
-
-    .card {
-      background: var(--card);
-      border: 1px solid rgba(180, 83, 9, 0.1);
+    @keyframes floatNav {
+      0%,100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .ar-arrow-svg {
+      width: 70px; height: 70px;
+      transform-origin: center;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6));
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .ar-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+      background: rgba(8,12,24,0.75);
+      padding: 5px 14px;
       border-radius: 20px;
-      padding: 24px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.03), 0 2px 4px rgba(15, 23, 42, 0.02);
-      margin-bottom: 18px;
-      position: relative;
-      transition: all 0.3s ease;
+      border: 1px solid rgba(255,255,255,0.1);
     }
 
-    .stop-badge {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 800;
-      letter-spacing: 1.2px;
-      text-transform: uppercase;
-      background: var(--gold-light);
-      color: var(--gold);
-      padding: 6px 12px;
-      border-radius: 99px;
-      margin-bottom: 10px;
-      border: 1px solid rgba(180, 83, 9, 0.05);
+    /* ─── BOTTOM CARD (directions + timer) ─── */
+    .bottom-card {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 10;
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--card-border);
+      border-radius: 24px 24px 0 0;
+      padding: 18px 20px 32px;
+      transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
     }
 
-    .title {
-      font-size: 1.55rem;
+    .card-handle {
+      width: 40px; height: 4px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 2px;
+      margin: 0 auto 14px;
+    }
+
+    .stop-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
       font-weight: 800;
+      color: #fff;
+      margin-bottom: 2px;
       line-height: 1.25;
-      margin-bottom: 4px;
-      color: var(--ink);
     }
-
-    .subtitle {
-      font-size: 0.88rem;
-      color: var(--muted);
-      margin-bottom: 16px;
-      line-height: 1.4;
-    }
-
-    .directions-box {
-      background: #f8fafc;
-      border-left: 4px solid var(--gold);
-      padding: 18px;
-      border-radius: 4px 16px 16px 4px;
-      font-size: 0.98rem;
-      line-height: 1.6;
-      color: var(--ink);
-      margin-bottom: 24px;
-      border-top: 1px solid rgba(0,0,0,0.01);
-      border-right: 1px solid rgba(0,0,0,0.01);
-      border-bottom: 1px solid rgba(0,0,0,0.01);
-    }
-
-    .directions-box strong {
+    .stop-subtitle {
+      font-size: 0.72rem;
       color: var(--gold);
-      display: block;
-      margin-bottom: 6px;
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      margin-bottom: 12px;
     }
 
-    /* Timer Area */
-    .timer-wrap {
+    .direction-text {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+
+    /* Countdown timer inside bottom card */
+    .timer-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(245,158,11,0.07);
+      border-radius: 14px;
+      padding: 10px 14px;
+      border: 1px solid rgba(245,158,11,0.15);
+    }
+    .timer-svg { width: 52px; height: 52px; flex-shrink: 0; }
+    .timer-circle-bg { fill: none; stroke: rgba(245,158,11,0.15); stroke-width: 4; }
+    .timer-circle-val {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-dasharray: 132;
+      stroke-dashoffset: 0;
+      transform-origin: 26px 26px;
+      transform: rotate(-90deg);
+      transition: stroke-dashoffset 0.9s linear;
+    }
+    .timer-num {
+      position: absolute;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .timer-svg-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+    .timer-text-col { flex: 1; }
+    .timer-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 700; }
+    .timer-desc { font-size: 0.8rem; color: #e2e8f0; font-weight: 600; margin-top: 2px; }
+
+    /* ─── START SCREEN (scan to begin) ─── */
+    .start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 0;
+    }
+    .start-card {
+      width: 100%;
+      background: var(--card-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid var(--card-border);
+      border-radius: 24px 24px 0 0;
+      padding: 24px 24px 44px;
+      text-align: center;
+    }
+    .start-icon { font-size: 2.5rem; margin-bottom: 10px; }
+    .start-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #fde68a, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .start-subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .scan-prompt-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(245,158,11,0.1);
+      border: 1px dashed rgba(245,158,11,0.5);
+      border-radius: 14px;
+      padding: 14px 18px;
+      text-align: left;
+    }
+    .scan-prompt-icon { font-size: 1.6rem; flex-shrink: 0; }
+    .scan-prompt-text { font-size: 0.82rem; font-weight: 600; color: var(--gold-light); line-height: 1.5; }
+
+    /* ─── ARRIVAL POPUP (monument photo + did you see?) ─── */
+    .arrival-popup {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      transition: opacity 0.3s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .arrival-popup.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .arrival-sheet {
+      background: linear-gradient(180deg, rgba(8,12,24,0.97) 0%, rgba(5,7,14,1) 100%);
+      border-top: 1px solid var(--card-border);
+      border-radius: 28px 28px 0 0;
+      overflow: hidden;
+      transform: translateY(40px);
+      transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+    }
+    .arrival-popup.visible .arrival-sheet {
+      transform: translateY(0);
+    }
+    .arrival-img {
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      display: block;
+    }
+    .arrival-content {
+      padding: 18px 22px 40px;
+    }
+    .arrival-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245,158,11,0.15);
+      border: 1px solid rgba(245,158,11,0.4);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .arrival-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .arrival-question {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+    .scan-instruction {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.25);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+    .scan-instruction-icon { font-size: 1.3rem; flex-shrink: 0; animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+    .scan-instruction-text { font-size: 0.8rem; font-weight: 700; color: var(--gold-light); line-height: 1.4; }
+    .btn-manual {
+      width: 100%;
+      padding: 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-manual:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+    /* ─── COMPLETED SCREEN ─── */
+    .completed-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 10px 0;
-      margin-bottom: 10px;
-      transition: all 0.3s ease;
-    }
-
-    .timer-svg {
-      width: 80px;
-      height: 80px;
-      transform: rotate(-90deg);
-    }
-
-    .timer-circle-bg {
-      fill: none;
-      stroke: #eae3d8;
-      stroke-width: 6;
-    }
-
-    .timer-circle-val {
-      fill: none;
-      stroke: var(--gold);
-      stroke-width: 6;
-      stroke-linecap: round;
-      stroke-dasharray: 226; /* 2 * PI * r (r = 36) */
-      stroke-dashoffset: 0;
-      transition: stroke-dashoffset 0.1s linear;
-    }
-
-    .timer-txt {
-      position: absolute;
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--gold);
-    }
-
-    .timer-hint {
-      margin-top: 12px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    /* Confirm Area */
-    .confirm-panel {
-      border-top: 1px dashed var(--gold-light);
-      padding-top: 20px;
-      animation: slideUp 0.4s ease-out;
-    }
-
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .confirm-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(5,7,14,0.97), rgba(16,24,40,0.97));
+      backdrop-filter: blur(20px);
       text-align: center;
+      padding: 32px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
     }
-
-    .btn {
-      display: block;
-      width: 100%;
-      padding: 16px 20px;
-      border-radius: 14px;
-      font-size: 0.98rem;
-      font-weight: 700;
-      text-align: center;
-      cursor: pointer;
-      border: none;
-      outline: none;
-      transition: all 0.2s ease;
-      margin-bottom: 10px;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--gold), var(--gold-dark));
-      color: white;
-      box-shadow: 0 4px 14px rgba(180, 83, 9, 0.15);
-    }
-
-    .btn-primary:active {
-      transform: scale(0.98);
-      box-shadow: 0 2px 6px rgba(180, 83, 9, 0.08);
-    }
-
-    .btn-secondary {
-      background: var(--gold-light);
-      color: var(--gold-dark);
-    }
-
-    .btn-secondary:active {
-      background: #fde8c4;
-    }
-
-    /* Error alert for scanning out of order */
-    .sync-alert {
-      background: #fef2f2;
-      border: 1px solid rgba(239, 68, 68, 0.2);
-      color: var(--error);
-      border-radius: 16px;
-      padding: 18px;
-      margin-bottom: 18px;
-      font-size: 0.9rem;
-      line-height: 1.55;
-    }
-
-    .sync-alert h4 {
+    .completed-screen.visible { opacity: 1; pointer-events: all; }
+    .completed-icon { font-size: 4rem; margin-bottom: 16px; }
+    .completed-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
       font-weight: 800;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      background: linear-gradient(135deg, #fde68a, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+    .completed-sub { font-size: 0.9rem; color: var(--muted); line-height: 1.6; margin-bottom: 28px; }
+    .btn-restart {
+      background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+      border: none;
+      border-radius: 14px;
+      padding: 14px 32px;
+      color: #000;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
     }
 
-    /* Success Card */
-    .success-card {
+    /* ─── TOAST ─── */
+    .toast {
+      position: fixed;
+      bottom: 105px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 50;
+      background: rgba(8,12,24,0.95);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 11px 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+      max-width: 90vw;
+      white-space: normal;
       text-align: center;
-      padding: 40px 20px;
-      animation: zoomIn 0.3s ease-out;
     }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.warning { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+    .toast.success { border-color: rgba(16,185,129,0.5); color: #6ee7b7; }
 
-    @keyframes zoomIn {
-      from { opacity: 0; transform: scale(0.95); }
-      to { opacity: 1; transform: scale(1); }
-    }
-
-    .check-icon {
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      background: var(--success);
-      color: white;
+    /* ─── SECURE CONTEXT WARNING ─── */
+    .https-warning {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5,7,14,0.97);
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 2rem;
-      margin: 0 auto 20px;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+      padding: 32px;
+      text-align: center;
     }
+    .https-warning.hidden { display: none; }
+    .https-warning h2 { color: var(--gold); font-size: 1.4rem; margin-bottom: 10px; }
+    .https-warning p { color: var(--muted); font-size: 0.85rem; line-height: 1.6; margin-bottom: 14px; }
+    .https-warning code { background: rgba(255,255,255,0.08); padding: 4px 8px; border-radius: 6px; color: #e2e8f0; font-size: 0.78rem; }
 
-    .success-card h2 {
-      font-size: 1.45rem;
-      font-weight: 800;
-      margin-bottom: 8px;
-    }
-
-    .success-card p {
-      font-size: 0.9rem;
-      color: var(--muted);
-      line-height: 1.55;
-      margin-bottom: 24px;
-    }
-
-    .hidden {
-      display: none !important;
-    }
+    /* ─── FLASH ─── */
+    .flash { position: fixed; inset: 0; z-index: 55; background: #fff; opacity: 0; pointer-events: none; }
   </style>
 </head>
 <body>
 
-  <header>
-    <h1>🕉️ Pashupatinath Trail Guide</h1>
-  </header>
-
-  <!-- Out of sync error panel -->
-  <div id="syncAlertPanel" class="sync-alert hidden">
-    <h4>⚠️ Out of Sequence</h4>
-    <p id="syncAlertMsg">You scanned a QR code out of order. Please return to the monitor screen and follow the trail order.</p>
+  <!-- HTTPS Warning -->
+  <div class="https-warning hidden" id="httpsWarning">
+    <h2>📷 Camera Access Required</h2>
+    <p>Your browser needs a secure (HTTPS) connection to access the camera. On local network, enable:</p>
+    <p><code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code></p>
+    <p>Add <strong>http://192.168.x.x:3000</strong> and restart Chrome.</p>
   </div>
 
-  <!-- Main Active Stop Card -->
-  <div class="card" id="mainStopCard">
-    <span class="stop-badge" id="stopBadgeCode">Stop --</span>
-    <h2 class="title" id="monumentTitle">Loading Landmark...</h2>
-    <div class="subtitle" id="monumentSubtitle">Locating coordinates</div>
-    
-    <div class="directions-box">
-      <strong>🚶 Walk Directions</strong>
-      <span id="walkingDirections">Calculating route...</span>
-    </div>
+  <!-- Persistent camera background (always on) -->
+  <div id="mobile-reader"></div>
+  <div class="camera-overlay"></div>
 
-    <!-- 10-second countdown timer -->
-    <div class="timer-wrap" id="timerArea">
-      <div style="position:relative; display:flex; align-items:center; justify-content:center;">
-        <svg class="timer-svg">
-          <circle class="timer-circle-bg" cx="40" cy="40" r="36" />
-          <circle class="timer-circle-val" id="timerCircle" cx="40" cy="40" r="36" />
+  <!-- Viewfinder frame (shown when scanning) -->
+  <div class="viewfinder" id="viewfinder">
+    <div class="laser"></div>
+  </div>
+
+  <!-- Flash feedback on successful scan -->
+  <div class="flash" id="flash"></div>
+
+  <!-- Top HUD bar -->
+  <div class="top-bar">
+    <span class="top-bar-title">🕉️ Pashupatinath Trail</span>
+    <span class="stop-pill" id="stopPill">Stop 1 of 19</span>
+  </div>
+
+  <!-- AR Compass Arrow (shown during walking) -->
+  <div class="ar-compass hidden" id="arCompass">
+    <div class="ar-compass-ring">
+      <svg class="ar-arrow-svg" id="arArrow" viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="arrowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fde68a"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </linearGradient>
+        </defs>
+        <!-- Arrow pointing up -->
+        <path d="M50,12 L72,65 L50,52 L28,65 Z" fill="url(#arrowGrad)"/>
+        <!-- Small tail -->
+        <path d="M50,52 L50,82" stroke="url(#arrowGrad)" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <span class="ar-label" id="arLabel">Follow the Route</span>
+  </div>
+
+  <!-- Bottom walking card (name + directions + timer) -->
+  <div class="bottom-card" id="bottomCard">
+    <div class="card-handle"></div>
+    <div class="stop-name" id="cardStopName">Loading...</div>
+    <div class="stop-subtitle" id="cardSubtitle"></div>
+    <div class="direction-text" id="cardDirection"></div>
+    <div class="timer-row" id="timerRow">
+      <div class="timer-svg-wrap">
+        <svg class="timer-svg" viewBox="0 0 52 52">
+          <circle class="timer-circle-bg" cx="26" cy="26" r="21"/>
+          <circle class="timer-circle-val" id="timerCircle" cx="26" cy="26" r="21"/>
         </svg>
-        <span class="timer-txt" id="timerTxt">10</span>
+        <span class="timer-num" id="timerNum">10</span>
       </div>
-      <div class="timer-hint" id="timerProgressHint">Validating your location...</div>
-    </div>
-
-    <!-- Confirm visibility prompt, reveals after 5s -->
-    <div class="confirm-panel hidden" id="confirmPanel">
-      <p class="confirm-title" id="confirmQuestion">Do you see the landmarks in front of you?</p>
-      <button class="btn btn-primary" id="btnYes" onclick="onStopConfirmed()">✅ Yes, I see it</button>
-      <button class="btn btn-secondary" onclick="restartTimer()">Not yet - show directions again</button>
-    </div>
-  </div>
-
-  <!-- Success Card after confirming -->
-  <div class="card success-card hidden" id="successCard">
-    <div class="check-icon">✓</div>
-    <h2 id="successHeader">Landmark Confirmed!</h2>
-    <p id="successBody">The main exhibition screen has updated. You can scan the next monument QR code directly using your phone's camera below, or look at the screen.</p>
-    <div id="nextStopPreview" style="margin-top: 10px; font-weight:600; font-size:0.9rem; color:var(--gold); margin-bottom: 18px;"></div>
-    
-    <!-- Camera scanner container in mobile -->
-    <div id="scannerSection" style="margin-top: 15px;">
-      <button class="btn btn-primary" id="btnStartScan" onclick="startMobileScanner()">📸 Scan Next QR Code</button>
-      <button class="btn btn-secondary hidden" id="btnStopScan" onclick="stopMobileScanner()">❌ Cancel Scanning</button>
-      
-      <!-- Video Scan viewport -->
-      <div id="mobile-reader" style="width: 100%; max-width: 280px; margin: 15px auto; border-radius: 12px; overflow: hidden; background: #000;" class="hidden"></div>
-      
-      <!-- Insecure Context Permission Warning -->
-      <div id="secureContextWarning" style="font-size: 0.8rem; color: var(--muted); margin-top: 12px; padding: 10px; border-radius: 8px; background: #fbf9f2; border: 1px solid var(--gold-light); text-align: left;" class="hidden">
-        <strong>Mobile Camera Note</strong>: Web browsers require HTTPS to grant camera access. If scanning fails to launch:
-        <ul style="margin: 6px 0 0 16px; font-size:0.75rem;">
-          <li>Use your mobile's native camera launcher app instead (recommended).</li>
-          <li>Or in Chrome, visit <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code>, add your PC's IP URL, enable it, and relaunch.</li>
-        </ul>
+      <div class="timer-text-col">
+        <div class="timer-label">Walking timer</div>
+        <div class="timer-desc" id="timerDesc">Walking to destination…</div>
       </div>
     </div>
   </div>
+
+  <!-- START screen (shown on very first stop - scan to begin) -->
+  <div class="start-screen" id="startScreen">
+    <div class="start-card">
+      <div class="start-icon">🕉️</div>
+      <div class="start-title">Sacred Pilgrimage</div>
+      <div class="start-subtitle">Welcome to Pashupatinath! Point your camera at the QR code at the <strong>Main Gate</strong> to begin your 19-stop guided trail.</div>
+      <div class="scan-prompt-box">
+        <span class="scan-prompt-icon">📷</span>
+        <span class="scan-prompt-text">Camera is active. Scan the QR code at the Entry Gate to start your journey!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARRIVAL popup (monument photo + "Did you see it?" + scan instruction) -->
+  <div class="arrival-popup" id="arrivalPopup">
+    <div class="arrival-sheet">
+      <img class="arrival-img" id="arrivalImg" src="" alt="Monument photo">
+      <div class="arrival-content">
+        <div class="arrival-badge">📍 Monument Reached</div>
+        <div class="arrival-title" id="arrivalTitle"></div>
+        <div class="arrival-question" id="arrivalQuestion"></div>
+        <div class="scan-instruction">
+          <span class="scan-instruction-icon">📱</span>
+          <span class="scan-instruction-text">Point your camera at the QR code here at this monument to continue to the next stop!</span>
+        </div>
+        <button class="btn-manual" onclick="manualConfirm()">✓ I'm here — mark manually</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPLETED screen -->
+  <div class="completed-screen" id="completedScreen">
+    <div class="completed-icon">🎉</div>
+    <div class="completed-title">Pilgrimage Complete!</div>
+    <div class="completed-sub">You have walked the sacred 19-stop trail of Pashupatinath. May Lord Shiva bless your journey. 🙏</div>
+    <button class="btn-restart" onclick="resetTrail()">↺ Start Again</button>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast"></div>
 
   <script>
-    // Grab stop index from the window pathname
-    const match = window.location.pathname.match(/\/stop\/(\d+)/);
-    const stopIndex = match ? parseInt(match[1], 10) : 0;
-    
-    let state = {
-      stop: null,
-      isCurrent: false,
-      expectedIndex: 0
-    };
+    // ─── STATE ─────────────────────────────────────────────────────────────────
+    const pathParts = window.location.pathname.split('/');
+    let stopIndex = parseInt(pathParts[pathParts.indexOf('stop') + 1]) || 0;
 
+    // States: 'start' | 'walking' | 'arrived' | 'completed'
+    let navState = 'start';
+    let allStops = [];
+    let currentStop = null;
     let timerInterval = null;
-    let countsLeft = 10;
+    let timerLeft = 10;
+    let scanCooldown = false;        // general per-scan cooldown (2s)
+    let arrivedGrace = false;        // blocks ALL scans for 4s after entering arrived state
+    let scannerRunning = false;
+    let hasGyro = false;
+    let compassHeading = 0;
 
-    // Fetch information for this specific scan stop
-    async function loadStopDetails() {
+    // ─── INIT ─────────────────────────────────────────────────────────────────
+    async function init() {
+      await loadState();
+      startCamera();
+      initCompass();
+    }
+
+    async function loadState() {
       try {
-        const res = await fetch(`/api/stop/${stopIndex}`);
-        if (!res.ok) {
-          throw new Error("Failed to load details");
-        }
-        const data = await res.json();
-        state.stop = data.stop;
-        state.isCurrent = data.isCurrent;
+        const [stopRes, stateRes] = await Promise.all([
+          fetch(`/api/stop/${stopIndex}`),
+          fetch('/api/state')
+        ]);
+        const stopData = await stopRes.json();
+        const stateData = await stateRes.json();
 
-        // If not current, find out the expected index from state
-        if (!state.isCurrent) {
-          const stateRes = await fetch('/api/state');
-          const serverState = await stateRes.json();
-          state.expectedIndex = serverState.currentIndex;
-          showOutOfSyncAlert(serverState);
-        }
+        currentStop = stopData.stop;
+        allStops = stateData.stops || [];
 
-        renderStopUI();
-      } catch (err) {
-        document.getElementById('monumentTitle').textContent = "Error Loading Tour";
-        document.getElementById('monumentSubtitle').textContent = err.message;
+        // Enrich allStops with images from full stop data on demand - we already have currentStop
+        // Store images alongside allStops
+        allStops = allStops.map((s, i) => ({
+          ...s,
+          // The /api/state endpoint only returns code/name/subtitle; we cache image from currentStop
+        }));
+
+        updateTopBar();
+        renderBottomCard();
+
+        // First stop: show start screen, scan to begin
+        if (stopIndex === 0 && navState === 'start') {
+          showStartScreen();
+        } else {
+          // Mid-trail resume: go walking
+          hideStartScreen();
+          enterWalking();
+        }
+      } catch(e) {
+        console.error('loadState error:', e);
+        showToast('Failed to load stop data.', 'warning');
       }
     }
 
-    // Display warning for scanning out of order
-    function showOutOfSyncAlert(serverState) {
-      const alertPanel = document.getElementById('syncAlertPanel');
-      const alertMsg = document.getElementById('syncAlertMsg');
-      
-      alertPanel.classList.remove('hidden');
-      
-      const expectedStop = serverState.stops[serverState.currentIndex];
-      const scannedName = state.stop ? state.stop.name : `Stop ${stopIndex + 1}`;
-      const expectedName = expectedStop ? expectedStop.name : "the next stop";
-
-      alertMsg.innerHTML = `You scanned the QR code for <strong>${scannedName}</strong>.<br>` +
-                           `However, the tour trail is currently at <strong>${expectedName}</strong>.<br>` +
-                           `Please follow the queue order or tap below to jump the screen here.`;
-      
-      // Let out-of-sync users force jump to this stop on PC (helps testing/remote-controlling)
-      const forceBtn = document.createElement('button');
-      forceBtn.className = 'btn btn-secondary';
-      forceBtn.style.marginTop = '10px';
-      forceBtn.style.fontSize = '0.8rem';
-      forceBtn.style.padding = '8px';
-      forceBtn.textContent = `Sync monitor screen to: ${scannedName}`;
-      forceBtn.onclick = async () => {
-        // Reset server to this stop index first, then reload page
-        await fetch('/api/reset', { method: 'POST' });
-        // Increment server stops up to the target index
-        for (let i = 0; i < stopIndex; i++) {
-          await fetch('/api/confirm', {
-             method: 'POST',
-             headers: { 'Content-Type': 'application/json' },
-             body: JSON.stringify({ index: i })
-          });
-        }
-        window.location.reload();
-      };
-      alertPanel.appendChild(forceBtn);
+    function updateTopBar() {
+      document.getElementById('stopPill').textContent = `Stop ${stopIndex + 1} of 19`;
     }
 
-    // Populate UI
-    function renderStopUI() {
-      const stop = state.stop;
-      if (!stop) return;
-
-      document.getElementById('stopBadgeCode').textContent = `Stop ${stopIndex + 1}`;
-      document.getElementById('monumentTitle').textContent = stop.name;
-      document.getElementById('monumentSubtitle').textContent = stop.subtitle;
-      document.getElementById('walkingDirections').textContent = stop.direction;
-      document.getElementById('confirmQuestion').textContent = stop.question;
-
-      // Start countdown timer
-      startCountdown();
+    function renderBottomCard() {
+      if (!currentStop) return;
+      document.getElementById('cardStopName').textContent = currentStop.name;
+      document.getElementById('cardSubtitle').textContent = currentStop.subtitle;
+      document.getElementById('cardDirection').textContent = currentStop.direction;
     }
 
-    // Timer circle calculation
-    function setTimerProgress(seconds) {
-      const circle = document.getElementById('timerCircle');
-      // Max circumference is 226
-      const offset = (seconds / 10) * 226;
-      circle.style.strokeDashoffset = 226 - offset;
+    // ─── SCREENS ──────────────────────────────────────────────────────────────
+    function showStartScreen() {
+      document.getElementById('startScreen').style.display = 'flex';
+      document.getElementById('arCompass').classList.add('hidden');
+      document.getElementById('bottomCard').style.display = 'none';
+      document.getElementById('viewfinder').classList.add('active');
+      navState = 'start';
     }
 
-    function startCountdown() {
-      const timerArea = document.getElementById('timerArea');
-      const confirmPanel = document.getElementById('confirmPanel');
-      
-      timerArea.classList.remove('hidden');
-      confirmPanel.classList.add('hidden');
-      
-      countsLeft = 10;
-      document.getElementById('timerTxt').textContent = countsLeft;
-      setTimerProgress(countsLeft);
+    function hideStartScreen() {
+      document.getElementById('startScreen').style.display = 'none';
+      document.getElementById('bottomCard').style.display = 'block';
+    }
 
+    function enterWalking() {
+      navState = 'walking';
+
+      // Hide arrival popup
+      document.getElementById('arrivalPopup').classList.remove('visible');
+
+      // Show compass arrow and bottom card
+      document.getElementById('arCompass').classList.remove('hidden');
+      document.getElementById('bottomCard').style.display = 'block';
+      document.getElementById('arLabel').textContent = '🧭 Follow the Route';
+
+      // Deactivate viewfinder (not scanning during walking)
+      document.getElementById('viewfinder').classList.remove('active');
+
+      // Reset and run countdown
+      timerLeft = 10;
+      setTimerDisplay(10);
       if (timerInterval) clearInterval(timerInterval);
-
       timerInterval = setInterval(() => {
-        countsLeft--;
-        document.getElementById('timerTxt').textContent = countsLeft;
-        setTimerProgress(countsLeft);
-
-        if (countsLeft <= 0) {
+        timerLeft--;
+        setTimerDisplay(timerLeft);
+        if (timerLeft <= 0) {
           clearInterval(timerInterval);
-          // Show confirmation buttons with haptic feel
-          timerArea.classList.add('hidden');
-          confirmPanel.classList.remove('hidden');
-          // Vibration API if supported
-          if ('vibrate' in navigator) navigator.vibrate(80);
+          enterArrived();
         }
       }, 1000);
     }
 
-    function restartTimer() {
-      startCountdown();
+    function enterArrived() {
+      navState = 'arrived';
+
+      // ── Grace period: block all scans for 4 seconds after arriving ──
+      // This prevents the camera from instantly re-scanning a QR that
+      // was in frame during the walking phase and auto-confirming.
+      arrivedGrace = true;
+      scanCooldown = true;
+      setTimeout(() => {
+        arrivedGrace = false;
+        scanCooldown = false;
+      }, 4000);
+
+      // Vibrate if available
+      if ('vibrate' in navigator) navigator.vibrate([100, 50, 100]);
+
+      // ── Preload image before showing popup ──
+      const img = document.getElementById('arrivalImg');
+      const popup = document.getElementById('arrivalPopup');
+
+      document.getElementById('arrivalTitle').textContent = currentStop.name;
+      document.getElementById('arrivalQuestion').textContent = currentStop.question;
+
+      if (currentStop.image) {
+        // Preload to detect failures
+        const loader = new Image();
+        loader.onload = () => {
+          img.src = currentStop.image;
+          img.style.display = 'block';
+        };
+        loader.onerror = () => {
+          // Image failed — use a gradient placeholder instead
+          img.style.display = 'none';
+          document.querySelector('.arrival-sheet').style.paddingTop = '28px';
+        };
+        loader.src = currentStop.image;
+      } else {
+        img.style.display = 'none';
+      }
+
+      popup.classList.add('visible');
+
+      // Activate viewfinder for scanning
+      document.getElementById('viewfinder').classList.add('active');
+      document.getElementById('arLabel').textContent = '📱 Scan QR to Continue';
     }
 
-    // POST visual match record to server
-    async function onStopConfirmed() {
+    function showCompletedScreen() {
+      navState = 'completed';
+      document.getElementById('completedScreen').classList.add('visible');
+      document.getElementById('arrivalPopup').classList.remove('visible');
+      document.getElementById('arCompass').classList.add('hidden');
+      if (timerInterval) clearInterval(timerInterval);
+      playBeep(true);
+      setTimeout(() => playBeep(true), 300);
+    }
+
+    // ─── TIMER DISPLAY ─────────────────────────────────────────────────────────
+    function setTimerDisplay(n) {
+      document.getElementById('timerNum').textContent = Math.max(0, n);
+      const circle = document.getElementById('timerCircle');
+      const circumference = 132; // 2*π*21
+      const offset = circumference * (1 - Math.max(0, n) / 10);
+      circle.style.strokeDashoffset = offset;
+
+      if (n <= 3 && n > 0) {
+        document.getElementById('timerDesc').textContent = `Almost there…`;
+      } else if (n <= 0) {
+        document.getElementById('timerDesc').textContent = `You've arrived!`;
+      } else {
+        document.getElementById('timerDesc').textContent = `Walking to destination…`;
+      }
+    }
+
+    // ─── CAMERA + QR ──────────────────────────────────────────────────────────
+    function startCamera() {
+      const html5Qr = new Html5Qrcode('mobile-reader', { verbose: false });
+
+      html5Qr.start(
+        { facingMode: 'environment' },
+        { fps: 8, qrbox: { width: 240, height: 240 } },
+        (decodedText) => {
+          handleScan(decodedText);
+        },
+        () => {}
+      ).then(() => {
+        scannerRunning = true;
+      }).catch(err => {
+        console.error('Camera error:', err);
+        document.getElementById('httpsWarning').classList.remove('hidden');
+      });
+    }
+
+    function handleScan(text) {
+      // Block during grace period (first 4s after arriving) or standard cooldown
+      if (arrivedGrace || scanCooldown) return;
+      scanCooldown = true;
+      setTimeout(() => { scanCooldown = false; }, 2000);
+
+      if (navState === 'completed') return;
+
+      const matchesCurrentStop = isMatchForStop(text, stopIndex);
+
+      if (navState === 'start') {
+        // Must scan Stop 0 (PASHU-01) to begin
+        if (matchesCurrentStop) {
+          confirmStop();
+        } else {
+          const wrongName = lookupName(text);
+          if (wrongName) {
+            showToast(`⚠️ That's "${wrongName}". Scan the Main Gate QR to begin.`, 'warning');
+          } else {
+            showToast('⚠️ Unrecognized QR. Scan the QR code at the Main Gate.', 'warning');
+          }
+          playBeep(false);
+        }
+        return;
+      }
+
+      if (navState === 'arrived') {
+        if (matchesCurrentStop) {
+          confirmStop();
+        } else {
+          const wrongName = lookupName(text);
+          const expected = currentStop ? currentStop.name : 'this monument';
+          if (wrongName) {
+            showToast(`⚠️ Scanned: "${wrongName}". Please scan the QR here at "${expected}".`, 'warning');
+          } else {
+            showToast('⚠️ Unrecognized QR. Scan the code at this monument.', 'warning');
+          }
+          playBeep(false);
+        }
+        return;
+      }
+
+      if (navState === 'walking') {
+        // Correct QR scanned early
+        if (matchesCurrentStop) {
+          showToast('⏳ Keep walking! The popup will appear in a moment.', 'warning');
+        }
+        // Don't process during walking
+      }
+    }
+
+    function isMatchForStop(text, idx) {
+      const stops = allStops;
+      // We need the code for the target stop idx
+      // allStops has {code, name, subtitle}
+      const target = stops[idx];
+      if (!target) return false;
+
+      const cleaned = text.trim();
+      if (cleaned === target.code) return true;
+
+      // URL match
       try {
-        const btn = document.getElementById('btnYes');
-        btn.disabled = true;
-        btn.textContent = "Reporting...";
+        const url = new URL(cleaned);
+        const parts = url.pathname.split('/');
+        const scanIdx = parts.indexOf('scan');
+        const stopIdx_url = parts.indexOf('stop');
+        let scannedIdx = -1;
+        if (scanIdx !== -1 && parts[scanIdx + 1]) scannedIdx = parseInt(parts[scanIdx + 1], 10);
+        else if (stopIdx_url !== -1 && parts[stopIdx_url + 1]) scannedIdx = parseInt(parts[stopIdx_url + 1], 10);
+        if (scannedIdx === idx) return true;
+      } catch(e) {}
+
+      return false;
+    }
+
+    function lookupName(text) {
+      const cleaned = text.trim();
+      const byCode = allStops.find(s => s.code === cleaned);
+      if (byCode) return byCode.name;
+      try {
+        const url = new URL(cleaned);
+        const parts = url.pathname.split('/');
+        const scanIdx = parts.indexOf('scan');
+        const stopIdx_url = parts.indexOf('stop');
+        let idx = -1;
+        if (scanIdx !== -1 && parts[scanIdx + 1]) idx = parseInt(parts[scanIdx + 1], 10);
+        else if (stopIdx_url !== -1 && parts[stopIdx_url + 1]) idx = parseInt(parts[stopIdx_url + 1], 10);
+        if (idx >= 0 && idx < allStops.length) return allStops[idx].name;
+      } catch(e) {}
+      return null;
+    }
+
+    // ─── STOP CONFIRMATION ─────────────────────────────────────────────────────
+    async function confirmStop() {
+      try {
+        playBeep(true);
+        flashScreen();
+        showToast(`✅ ${currentStop.name} — confirmed!`, 'success');
 
         const res = await fetch('/api/confirm', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {'Content-Type':'application/json'},
           body: JSON.stringify({ index: stopIndex })
         });
 
         if (res.ok) {
-          const result = await res.json();
-          showSuccessScreen(result);
+          const data = await res.json();
+          if (data.completed) {
+            showCompletedScreen();
+          } else {
+            await navigateTo(stopIndex + 1);
+          }
         } else {
           const err = await res.json();
-          alert(err.error || "Confirmation failed");
-          btn.disabled = false;
-          btn.textContent = "✅ Yes, I see it";
+          showToast(err.error || 'Sync error — try again.', 'warning');
         }
-      } catch (err) {
-        console.error("Error confirming stop:", err);
-        alert("Server communication error.");
+      } catch(e) {
+        showToast('Connection error.', 'warning');
       }
     }
 
-    // Switch screen to success
-    function showOutOfSyncSuccess(result) {
-      // In case they confirm even when out of sync
-    }
+    async function navigateTo(idx) {
+      if (timerInterval) clearInterval(timerInterval);
+      stopIndex = idx;
+      history.pushState(null, '', `/stop/${idx}`);
 
-    function showSuccessScreen(result) {
-      document.getElementById('mainStopCard').classList.add('hidden');
-      document.getElementById('syncAlertPanel').classList.add('hidden');
-      document.getElementById('successCard').classList.remove('hidden');
-
-      if (result.completed) {
-        document.getElementById('successHeader').textContent = "Trail Complete! 🙏";
-        document.getElementById('successBody').textContent = "You have explored all 19 sites of the Pashupatinath pilgrimage. Rest well in Bankali Garden!";
-      } else {
-        document.getElementById('successHeader').textContent = "Visual Confirmed!";
-        document.getElementById('successBody').textContent = "Excellent work. The PC exhibition screen has automatically advanced to the next monument. Look back at the screen and scan the new QR code.";
-        
-        // Fetch server state to preview the next stop name on mobile
-        fetch('/api/state')
-          .then(res => res.json())
-          .then(serverState => {
-            const nextStop = serverState.stops[serverState.currentIndex];
-            if (nextStop) {
-              document.getElementById('nextStopPreview').textContent = `Next scan: ${nextStop.name}`;
-            }
-          });
+      // Load next stop details
+      try {
+        const res = await fetch(`/api/stop/${idx}`);
+        const data = await res.json();
+        currentStop = data.stop;
+        updateTopBar();
+        renderBottomCard();
+        enterWalking();
+      } catch(e) {
+        showToast('Failed to load next stop.', 'warning');
       }
     }
 
-    // Camera scanner features for mobile screen
-    let html5QrScanner = null;
+    function manualConfirm() {
+      if (navState === 'arrived') confirmStop();
+    }
 
-    function startMobileScanner() {
-      // Check if secure context to display helpful bypass hint
-      if (!window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-        document.getElementById('secureContextWarning').classList.remove('hidden');
-      }
+    async function resetTrail() {
+      await fetch('/api/reset', { method: 'POST' });
+      stopIndex = 0;
+      history.pushState(null, '', '/stop/0');
+      document.getElementById('completedScreen').classList.remove('visible');
+      navState = 'start';
+      await loadState();
+    }
 
-      const readerDiv = document.getElementById('mobile-reader');
-      readerDiv.classList.remove('hidden');
-      document.getElementById('btnStartScan').classList.add('hidden');
-      document.getElementById('btnStopScan').classList.remove('hidden');
-
-      if (!html5QrScanner) {
-        html5QrScanner = new Html5Qrcode("mobile-reader");
-      }
-
-      const config = { fps: 10, qrbox: { width: 200, height: 200 } };
-      
-      html5QrScanner.start(
-        { facingMode: "environment" },
-        config,
-        (decodedText) => {
-          stopMobileScanner();
-          // Safely follow scanned URI redirect
-          if (decodedText.startsWith('http://') || decodedText.startsWith('https://')) {
-            window.location.href = decodedText;
-          } else {
-            alert(`Scanned text code: ${decodedText}`);
-          }
-        },
-        (errorMessage) => {
-          // Silent scan tick
+    // ─── AR COMPASS ────────────────────────────────────────────────────────────
+    function initCompass() {
+      window.addEventListener('deviceorientation', (e) => {
+        let heading = null;
+        if (e.webkitCompassHeading != null) {
+          heading = e.webkitCompassHeading; // iOS absolute
+        } else if (e.alpha != null) {
+          heading = (360 - e.alpha) % 360;  // Android fallback
         }
-      ).catch(err => {
-        console.error("Camera access failed:", err);
-        alert("Camera access denied or secure protocol required.\n\nTips:\n- Run scan using your system finder/camera app.\n- Or check warning instructions below.");
-        stopMobileScanner();
-        document.getElementById('secureContextWarning').classList.remove('hidden');
-      });
-    }
+        if (heading != null) {
+          compassHeading = heading;
+          hasGyro = true;
+        }
+      }, true);
 
-    function stopMobileScanner() {
-      const readerDiv = document.getElementById('mobile-reader');
-      readerDiv.classList.add('hidden');
-      document.getElementById('btnStartScan').classList.remove('hidden');
-      document.getElementById('btnStopScan').classList.add('hidden');
+      function tick() {
+        const arrow = document.getElementById('arArrow');
+        const offset = (stopIndex * 53) % 360;
+        let rotation;
 
-      if (html5QrScanner) {
-        html5QrScanner.stop().catch(err => console.error("Error stopping camera session:", err));
+        if (hasGyro) {
+          const micro = Math.sin(Date.now() / 600) * 8;
+          rotation = (360 - compassHeading + offset + micro) % 360;
+        } else {
+          // Elegant sweep fallback
+          rotation = (offset + Math.sin(Date.now() / 1200) * 40) % 360;
+        }
+
+        arrow.style.transform = `rotate(${rotation}deg)`;
+        requestAnimationFrame(tick);
       }
+      tick();
     }
 
-    // Initialize Page
-    loadStopDetails();
+    // ─── AUDIO ─────────────────────────────────────────────────────────────────
+    let audioCtx = null;
+    function playBeep(success) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        if (success) {
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(1174, audioCtx.currentTime + 0.1);
+        } else {
+          osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+        }
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + 0.35);
+      } catch(e) {}
+    }
+
+    // ─── UI HELPERS ───────────────────────────────────────────────────────────
+    function flashScreen() {
+      const el = document.getElementById('flash');
+      el.style.opacity = '0.7';
+      setTimeout(() => { el.style.transition = 'opacity 0.4s'; el.style.opacity = '0'; }, 60);
+      setTimeout(() => { el.style.transition = ''; }, 500);
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = '', dur = 3500) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast show${type ? ' ' + type : ''}`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), dur);
+    }
+
+    // ─── START ────────────────────────────────────────────────────────────────
+    init();
   </script>
 </body>
 </html>
