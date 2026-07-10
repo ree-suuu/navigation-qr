@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pashupatinath QR Trail Monitor Dashboard</title>
+  <!-- Load Google Fonts for premium typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --gold: #e5b565;
+      --gold-light: #f7dfa6;
+      --gold-dark: #c59143;
+      --bg-dark: #090b0e;
+      --bg-card: rgba(18, 24, 33, 0.7);
+      --bg-card-hover: rgba(26, 34, 46, 0.85);
+      --text-light: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --border-color: rgba(229, 181, 101, 0.12);
+      --border-hover: rgba(229, 181, 101, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 10% 15%, rgba(229, 181, 101, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 90% 85%, rgba(16, 185, 129, 0.04) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(229, 181, 101, 0.02) 0%, transparent 60%);
+      color: var(--text-light);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      background: rgba(9, 11, 14, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(229, 181, 101, 0.08);
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header .branding {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header .logo {
+      font-size: 2.2rem;
+    }
+
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-weight: 800;
+      font-size: 1.8rem;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, var(--text-light) 40%, var(--gold-light));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-top: 2px;
+    }
+
+    .connection-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      background: rgba(16, 185, 129, 0.08);
+      padding: 8px 16px;
+      border-radius: 99px;
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .connection-status.disconnected {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: currentColor;
+      border-radius: 50%;
+      animation: pulse 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.85); opacity: 0.5; }
+      50% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(0.85); opacity: 0.5; }
+    }
+
+    main {
+      flex: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 30px 40px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 30px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 36px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -1px; left: 24px; right: 24px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      border-radius: 2px;
+    }
+
+    .stop-indicator {
+      display: inline-block;
+      text-transform: uppercase;
+      font-size: 0.78rem;
+      letter-spacing: 2px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 14px;
+    }
+
+    .monument-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.6rem;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      background: linear-gradient(to right, #ffffff, #f1eae0);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .monument-subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      line-height: 1.5;
+      margin-bottom: 26px;
+    }
+
+    .instruction-pane {
+      background: rgba(255, 255, 255, 0.02);
+      border-left: 4px solid var(--gold);
+      padding: 20px;
+      border-radius: 6px 16px 16px 6px;
+      font-size: 0.98rem;
+      line-height: 1.65;
+      margin-bottom: 30px;
+      border-top: 1px solid rgba(255, 255, 255, 0.02);
+      border-right: 1px solid rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+      color: #e2e8f0;
+    }
+
+    .instruction-pane strong {
+      color: var(--gold-light);
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .qr-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 40px 30px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .qr-container::before {
+      content: '';
+      position: absolute;
+      top: -1px; left: 24px; right: 24px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      border-radius: 2px;
+    }
+
+    .qr-box {
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .qr-box canvas {
+      max-width: 100%;
+    }
+
+    .qr-container h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      margin-top: 24px;
+      color: var(--text-light);
+      letter-spacing: 0.3px;
+    }
+
+    .qr-container p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-top: 8px;
+      max-width: 260px;
+      line-height: 1.5;
+    }
+
+    .progress-bar-wrap {
+      margin-top: auto;
+    }
+
+    .progress-nums {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 10px;
+    }
+
+    .progress-outer {
+      height: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .progress-inner {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold), var(--gold-light));
+      width: 0%;
+      transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+      border-radius: 99px;
+      box-shadow: 0 0 10px rgba(229, 181, 101, 0.4);
+    }
+
+    .map-grid-wrap {
+      grid-column: 1 / -1;
+      margin-top: 15px;
+    }
+
+    .map-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stops-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .map-stop {
+      position: relative;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 14px 18px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .map-stop:hover {
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      border-color: var(--border-hover);
+    }
+
+    .map-stop.active {
+      background: rgba(229, 181, 101, 0.12);
+      border-color: var(--gold);
+      box-shadow: 0 0 20px rgba(229, 181, 101, 0.15);
+      animation: stopPulse 2s infinite alternate ease-in-out;
+    }
+
+    @keyframes stopPulse {
+      0% { box-shadow: 0 0 12px rgba(229, 181, 101, 0.1); border-color: rgba(229, 181, 101, 0.5); }
+      100% { box-shadow: 0 0 24px rgba(229, 181, 101, 0.25); border-color: rgba(229, 181, 101, 1); }
+    }
+
+    .map-stop.completed {
+      border-color: rgba(16, 185, 129, 0.2);
+      background: rgba(16, 185, 129, 0.03);
+    }
+
+    .map-stop.completed:hover {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .map-stop.completed .stop-num {
+      background: var(--success);
+      color: white;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .stop-num {
+      width: 26px;
+      height: 26px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .map-stop.active .stop-num {
+      background: var(--gold);
+      color: var(--bg-dark);
+      border-color: var(--gold);
+    }
+
+    .stop-info-txt {
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-muted);
+      transition: color 0.2s ease;
+    }
+
+    .map-stop.active .stop-info-txt {
+      color: var(--text-light);
+    }
+
+    .map-stop.completed .stop-info-txt {
+      color: #a7f3d0;
+    }
+
+    .debug-controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-light);
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(229, 181, 101, 0.4);
+      color: var(--gold-light);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      border: none;
+      color: #090b0e;
+      box-shadow: 0 4px 12px rgba(229, 181, 101, 0.2);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      color: #090b0e;
+      box-shadow: 0 6px 18px rgba(229, 181, 101, 0.35);
+      border-color: transparent;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .completion-flow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 10px;
+    }
+
+    .completion-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      animation: bounce 1.8s infinite ease;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="branding">
+      <span class="logo">🕉️</span>
+      <div>
+        <h1>Pashupatinath QR Trail</h1>
+        <p>Interactive Exhibition & Navigation System</p>
+      </div>
+    </div>
+    <div id="connectionStatus" class="connection-status">
+      <span class="pulse-dot"></span>
+      <span class="status-lbl">Live Connection Active</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left panel showing details of the current monument expected to be visited -->
+    <div class="card" id="detailCard">
+      <div>
+        <span class="stop-indicator" id="stopIndicatorCode">Stop 1 of 19</span>
+        <h2 class="monument-title" id="stopTitle">Main Gate (Entry)</h2>
+        <div class="monument-subtitle" id="stopSubtitle">Western side, near Gaushala — Gate No. 3</div>
+        <div class="instruction-pane">
+          <strong>How to continue:</strong> Scan the QR code shown on the right with your phone. 
+          Your phone screen will serve as your digital compass, giving you walk guides, descriptions, 
+          and coordinates.
+        </div>
+      </div>
+      
+      <div class="progress-bar-wrap">
+        <div class="progress-nums">
+          <span>Trail progress</span>
+          <span id="progressStr">0% Complete (0/19)</span>
+        </div>
+        <div class="progress-outer">
+          <div class="progress-inner" id="progressBar"></div>
+        </div>
+        
+        <div class="debug-controls">
+          <button class="btn" onclick="skipStop()">➡️ Skip Landmark</button>
+          <button class="btn" onclick="resetTrail()">🔄 Start Route Over</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Complete states -->
+    <div class="card completion-flow hidden" id="completionCard">
+      <div class="completion-icon">🙏</div>
+      <h2 style="font-family:'Playfair Display', serif; font-size:2.2rem; margin-bottom:12px;">Trail Complete</h2>
+      <p style="color:var(--text-muted); margin-bottom:24px; max-width:400px; line-height:1.6;">
+        Welcome to the end of the road! You have successfully scanned all the visual landmarks across the temple grounds. You can now rest at Bankali Garden.
+      </p>
+      <button class="btn btn-primary" onclick="resetTrail()">🔄 Reset & Begin Again</button>
+    </div>
+
+    <!-- Right panel showing the QR Code -->
+    <div class="qr-container" id="qrContainer">
+      <div class="qr-box" id="qrBox"></div>
+      <h3>Scan QR Code</h3>
+      <p id="qrHelpText">Point your mobile scanner here to load walking directions to the Main Gate.</p>
+    </div>
+
+    <!-- Bottom panel displaying the map overview of all 19 stops -->
+    <div class="map-grid-wrap">
+      <h3 class="map-title">🗺️ Trail Milestones Map</h3>
+      <div class="stops-grid" id="stopsMapGrid"></div>
+    </div>
+  </main>
+
+  <!-- Client-side QR generation library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    let state = {
+      currentIndex: 0,
+      totalStops: 0,
+      stops: [],
+      localIp: 'localhost',
+      port: 3000
+    };
+    
+    let qrGenerator = null;
+    let sseSource = null;
+
+    // Load initial server state
+    async function loadState() {
+      try {
+        const res = await fetch('/api/state');
+        state = await res.json();
+        renderDashboard();
+      } catch (err) {
+        console.error("Failed to load server state:", err);
+      }
+    }
+
+    // Render components
+    function renderDashboard() {
+      const { currentIndex, totalStops, stops, localIp, port } = state;
+      const isComplete = currentIndex >= totalStops;
+
+      // Handle cards visibility
+      if (isComplete) {
+        document.getElementById('detailCard').classList.add('hidden');
+        document.getElementById('qrContainer').classList.add('hidden');
+        document.getElementById('completionCard').classList.remove('hidden');
+      } else {
+        document.getElementById('detailCard').classList.remove('hidden');
+        document.getElementById('qrContainer').classList.remove('hidden');
+        document.getElementById('completionCard').classList.add('hidden');
+
+        // Render current landmark details
+        const activeStop = stops[currentIndex];
+        document.getElementById('stopIndicatorCode').textContent = `Stop ${currentIndex + 1} of ${totalStops}`;
+        document.getElementById('stopTitle').textContent = activeStop.name;
+        document.getElementById('stopSubtitle').textContent = activeStop.subtitle;
+        document.getElementById('qrHelpText').textContent = `Point your mobile camera here to get directions to: ${activeStop.name}.`;
+
+        // Update QR code container URL
+        const scanUrl = `http://${localIp}:${port}/scan/${currentIndex}`;
+        generateQrCode(scanUrl);
+      }
+
+      // Progress percentages
+      const progressPct = totalStops > 0 ? (currentIndex / totalStops) * 100 : 0;
+      document.getElementById('progressBar').style.width = `${progressPct}%`;
+      document.getElementById('progressStr').textContent = `${Math.round(progressPct)}% Complete (${currentIndex}/${totalStops})`;
+
+      // Render milestone map grid
+      renderMapGrid();
+    }
+
+    // Help draw QR Code on screen
+    function generateQrCode(url) {
+      const box = document.getElementById('qrBox');
+      box.innerHTML = ''; // Clear previous
+      
+      // Animate the scale-up slightly to draw attention
+      box.style.transform = 'scale(0.9)';
+      
+      new QRCode(box, {
+        text: url,
+        width: 240,
+        height: 240,
+        colorDark: "#1c140d",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      setTimeout(() => {
+        box.style.transform = 'scale(1)';
+      }, 50);
+    }
+
+    // Render list of stops details
+    function renderMapGrid() {
+      const grid = document.getElementById('stopsMapGrid');
+      grid.innerHTML = '';
+      
+      state.stops.forEach((stop, index) => {
+        const stopDiv = document.createElement('div');
+        stopDiv.className = 'map-stop';
+        
+        if (index === state.currentIndex) {
+          stopDiv.classList.add('active');
+        } else if (index < state.currentIndex) {
+          stopDiv.classList.add('completed');
+        }
+        
+        const numSpan = document.createElement('span');
+        numSpan.className = 'stop-num';
+        numSpan.textContent = index < state.currentIndex ? '✓' : (index + 1);
+        
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'stop-info-txt';
+        labelSpan.textContent = stop.name;
+        
+        stopDiv.appendChild(numSpan);
+        stopDiv.appendChild(labelSpan);
+        grid.appendChild(stopDiv);
+      });
+    }
+
+    // Handle manual skipping for debugging/presentation
+    async function skipStop() {
+      try {
+        const res = await fetch('/api/confirm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ index: state.currentIndex })
+        });
+        
+        if (res.ok) {
+          loadState();
+        } else {
+          const err = await res.json();
+          alert(err.error);
+        }
+      } catch (err) {
+        console.error("Error confirming skip:", err);
+      }
+    }
+
+    // Reset whole trail
+    async function resetTrail() {
+      try {
+        await fetch('/api/reset', { method: 'POST' });
+        loadState();
+      } catch (err) {
+        console.error("Error resetting trail:", err);
+      }
+    }
+
+    // Initialize Server-Sent Events listen channel
+    function initSse() {
+      sseSource = new EventSource('/api/events');
+
+      sseSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        console.log("SSE Event Received:", data);
+        
+        // When the mobile client reports a change, refresh dashboard page
+        loadState();
+      };
+
+      sseSource.onopen = () => {
+        document.getElementById('connectionStatus').classList.remove('disconnected');
+        document.getElementById('connectionStatus').querySelector('.status-lbl').textContent = "Live Connection Active";
+      };
+
+      sseSource.onerror = (err) => {
+        console.error("SSE connection lost. Reconnecting...");
+        document.getElementById('connectionStatus').classList.add('disconnected');
+        document.getElementById('connectionStatus').querySelector('.status-lbl').textContent = "Connecting Live Stream...";
+      };
+    }
+
+    // Run startup load
+    loadState();
+    initSse();
+  </script>
+</body>
+</html>

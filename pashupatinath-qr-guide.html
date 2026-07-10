@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pashupatinath QR Trail Guide</title>
+<style>
+  :root {
+    --gold: #f59e0b;
+    --gold-light: #ffedd5;
+    --gold-dark: #ea580c;
+    --ink: #162033;
+    --paper: #fffaf0;
+    --card: #ffffff;
+    --muted: #64748b;
+    --ok: #16a34a;
+    --err: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--paper);
+    background-image: 
+      radial-gradient(circle at 0% 0%, rgba(245, 158, 11, 0.12) 0%, transparent 36%),
+      radial-gradient(circle at 100% 0%, rgba(249, 115, 22, 0.1) 0%, transparent 34%),
+      radial-gradient(circle at 50% 100%, rgba(59, 130, 246, 0.06) 0%, transparent 36%);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #f97316, #ea580c 58%, #c2410c);
+    color: #fff7ed;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(194, 65, 12, 0.28);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #ffffff;
+  }
+  header p {
+    margin: 6px 0 0;
+    color: #ffedd5;
+    font-size: 0.85rem;
+    opacity: 0.9;
+  }
+  nav.tabs {
+    display: flex;
+    background: #fff1d6;
+    border-bottom: 1px solid #fed7aa;
+  }
+  nav.tabs button {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    background: transparent;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  nav.tabs button.active {
+    color: #c2410c;
+    border-bottom: 3px solid #ea580c;
+    background: #fff;
+  }
+  main {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 20px 16px;
+  }
+  .progress-wrap {
+    margin: 10px 0 20px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: #fde68a;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-dark));
+    width: 0%;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .progress-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 8px;
+    text-align: center;
+    font-weight: 600;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.03), 0 2px 4px rgba(15, 23, 42, 0.02);
+    margin-bottom: 20px;
+    border: 1px solid rgba(249, 115, 22, 0.14);
+  }
+  .stop-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #c2410c;
+    background: var(--gold-light);
+    padding: 4px 10px;
+    border-radius: 99px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(249, 115, 22, 0.12);
+  }
+  .card h2 {
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .card .subtitle {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-bottom: 16px;
+    line-height: 1.4;
+  }
+  .direction-box {
+    background: linear-gradient(135deg, #fff7ed, #fffbeb);
+    border-left: 4px solid var(--gold);
+    padding: 16px;
+    border-radius: 4px 12px 12px 4px;
+    font-size: 0.98rem;
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+  .direction-box strong { color: var(--gold); }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: all 0.2s ease;
+    text-align: center;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #fb923c, var(--gold-dark));
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.18);
+  }
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+  .btn-secondary {
+    background: #ffedd5;
+    color: #9a3412;
+  }
+  .btn-secondary:active {
+    background: #fde8c4;
+  }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+  }
+  .btn-row .btn { margin-top: 0; }
+  #reader {
+    width: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #000;
+    margin-bottom: 16px;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+  }
+  .scan-hint {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 14px;
+    font-weight: 500;
+  }
+  .status-msg {
+    text-align: center;
+    font-size: 0.88rem;
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .status-err { background: #fef2f2; color: var(--err); border: 1px solid rgba(239, 68, 68, 0.1); }
+  .status-ok { background: #dcfce7; color: var(--ok); border: 1px solid rgba(22, 163, 74, 0.12); }
+  .stop-list { list-style: none; padding: 0; margin: 0; }
+  .stop-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 6px;
+    border-bottom: 1px solid #fde68a;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .stop-list li:last-child { border-bottom: none; }
+  .dot {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--muted);
+    background: #fbbf24;
+    border: 1px solid #f59e0b;
+  }
+  .dot.done { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .dot.current { background: var(--gold); color: #fff; border-color: var(--gold); }
+  .qr-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .qr-cell {
+    background: #fff;
+    border: 1px solid rgba(249, 115, 22, 0.14);
+    border-radius: 16px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.02);
+  }
+  .qr-cell canvas { max-width: 100%; border-radius: 4px; }
+  .qr-cell p {
+    font-size: 0.75rem;
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .completion {
+    text-align: center;
+    padding: 40px 10px;
+  }
+  .completion .emoji { font-size: 3rem; margin-bottom: 10px; }
+  .reset-link {
+    text-align: center;
+    display: block;
+    margin-top: 24px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-decoration: underline;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🕉️ Pashupatinath QR Trail Guide</h1>
+  <p>Scan at each stop &middot; get directions &middot; confirm &middot; move on</p>
+</header>
+
+<nav class="tabs">
+  <button id="tab-visit" class="active" onclick="switchTab('visit')">Visitor Mode</button>
+  <button id="tab-admin" onclick="switchTab('admin')">Print QR Codes</button>
+</nav>
+
+<main>
+
+  <!-- ===================== VISITOR MODE ===================== -->
+  <section id="view-visit">
+
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">Stop 0 of 19</div>
+    </div>
+
+    <!-- Scanner card -->
+    <div class="card" id="scanCard">
+      <span class="stop-tag" id="scanTargetTag">NEXT STOP</span>
+      <h2 id="scanTargetName">Scan the QR code at the Main Gate to begin</h2>
+      <div class="scan-hint">Point your camera at the QR code posted at this location.</div>
+      <div id="statusMsg"></div>
+      <div id="reader"></div>
+      <button class="btn btn-secondary" onclick="stopScanner()">Pause Camera</button>
+      <button class="btn btn-primary hidden" id="resumeBtn" onclick="startScanner()">Resume Camera</button>
+    </div>
+
+    <!-- Direction / confirmation card -->
+    <div class="card hidden" id="directionCard">
+      <span class="stop-tag" id="dirStopTag">STOP</span>
+      <h2 id="dirStopName">Stop Name</h2>
+      <div class="subtitle" id="dirStopSubtitle"></div>
+      <div class="direction-box" id="dirText"></div>
+
+      <div id="confirmBlock">
+        <p style="font-weight:600; margin-bottom:8px;" id="confirmQuestion">Is it visible from where you're standing?</p>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="confirmVisible(true)">✅ Yes, I can see it</button>
+        </div>
+        <button class="btn btn-secondary" onclick="confirmVisible(false)">Not yet — show directions again</button>
+      </div>
+
+      <div id="proceedBlock" class="hidden">
+        <button class="btn btn-primary" onclick="goToNextScan()">📷 Scan QR for the Next Stop</button>
+      </div>
+    </div>
+
+    <!-- Completion card -->
+    <div class="card hidden completion" id="completionCard">
+      <div class="emoji">🙏</div>
+      <h2>Trail Complete</h2>
+      <p>You've visited all 19 stops of the Pashupatinath visitor trail, from the Main Gate to the outer periphery temples.</p>
+      <button class="btn btn-primary" onclick="resetTrail()">Start Over</button>
+    </div>
+
+    <!-- Stop list -->
+    <div class="card">
+      <h2 style="font-size:1rem;">Trail Overview</h2>
+      <ul class="stop-list" id="stopListUI"></ul>
+    </div>
+
+    <span class="reset-link" onclick="resetTrail()">Reset trail progress</span>
+  </section>
+
+  <!-- ===================== ADMIN / PRINT MODE ===================== -->
+  <section id="view-admin" class="hidden">
+    <div class="card">
+      <h2 style="font-size:1rem;">Printable QR Codes</h2>
+      <div class="subtitle">Print these and post one at each physical stop, in order. Each code encodes a stop ID that the Visitor Mode scanner expects — the app enforces the correct sequence.</div>
+    </div>
+    <div class="qr-grid" id="qrGrid"></div>
+  </section>
+
+</main>
+
+<!-- QR scanning library -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<!-- QR generation library (for the printable admin sheet) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+/* =========================================================
+   STOP DATA
+   Derived from the "In-Order Visitor Trail" (Part 3) of the
+   Pashupatinath_Complete_Guide.md. `code` is what's encoded
+   in each physical QR code. `direction` is the walking
+   instruction shown after a successful scan. `question` is
+   the visibility check-in prompt.
+   ========================================================= */
+const STOPS = [
+  {
+    code: "PASHU-01",
+    name: "Main Gate (Entry)",
+    subtitle: "Western side, near Gaushala — typically Gate No. 3",
+    direction: "You've entered through the main gate. Walk straight ahead into the courtyard. You'll notice incense in the air and, often, smoke drifting up from the cremation ghats below — that's normal and intentional here.",
+    question: "Can you see the golden two-tiered pagoda roof of the Main Temple ahead of you?"
+  },
+  {
+    code: "PASHU-02",
+    name: "Main Pashupatinath Temple",
+    subtitle: "The core of the complex — built 1697 CE",
+    direction: "You're now facing the main temple, home to the four-faced Chaturmukha Linga. Non-Hindus can view it from the courtyard but not enter the inner sanctum. When ready, head downhill toward the riverbank, where the cremation ghats begin.",
+    question: "Have you reached the riverbank area below the temple?"
+  },
+  {
+    code: "PASHU-03",
+    name: "Aryaghat / Bhasmeshwor Ghat",
+    subtitle: "Cremation ghats directly below the main temple",
+    direction: "You're at the ghats now — Pashupati Arya Ghat (the most prestigious, historically for royalty) and Bhasmeshwor Ghat, named for the sacred ash of cremation. Continue walking along the river toward Ram Ghat and Surya Ghat.",
+    question: "Can you see the white-domed Ram Temple along the riverside path?"
+  },
+  {
+    code: "PASHU-04",
+    name: "Ram Ghat / Surya Ghat",
+    subtitle: "Vishnu shrine + sun-god ghat",
+    direction: "This is Ram Ghat, with its white-domed shrine to Vishnu, and nearby Surya Ghat, named for the sun god. Now cross one of the footbridges over the Bagmati River to reach the eastern bank.",
+    question: "Have you crossed the footbridge to the eastern bank?"
+  },
+  {
+    code: "PASHU-05",
+    name: "Panchadewal (Five Temples Courtyard)",
+    subtitle: "Five temples ringed by a domed sattal (rest-house)",
+    direction: "You're in the Panchadewal courtyard — five temples surrounded by a three-storied rest-house. Look west for the five Nandi statues representing the five heads of Shiva and the panchatatwa (five elements). When ready, follow the path as it climbs toward the forested hillside ahead — Mrigasthali.",
+    question: "Has the path started climbing into the forest?"
+  },
+  {
+    code: "PASHU-06",
+    name: "Mrigasthali Forest",
+    subtitle: "The Golden Deer legend site",
+    direction: "You've entered Mrigasthali — 'the place of the deer' — the mythological anchor of the whole complex, where Shiva and Parvati are said to have disguised themselves as deer. Several temples are tucked among these trees. Continue along the forest path.",
+    question: "Can you see a tall, roughly 108-foot dome-styled temple ahead — Vishworupa?"
+  },
+  {
+    code: "PASHU-07",
+    name: "Vishworupa Temple",
+    subtitle: "Shiva in his cosmic/universal form",
+    direction: "This dome-styled temple enshrines Shiva's Vishwarupa — his form containing the entire universe. Continue along the forest path to the shikhara-style temple ahead.",
+    question: "Can you see a curvilinear, spire-topped (shikhara-style) temple ahead — Gorakhnath?"
+  },
+  {
+    code: "PASHU-08",
+    name: "Gorakhnath Temple",
+    subtitle: "18th-century shikhara-style temple",
+    direction: "This is Gorakhnath Temple, dedicated to the yogi-saint Gorakhnath — notice its curvilinear spire, a different style from the pagoda roofs you saw earlier. Continue toward the hillock across the river.",
+    question: "Have you reached the hillock with a plain, undecorated stone shivalinga — Kirateshwor?"
+  },
+  {
+    code: "PASHU-09",
+    name: "Kirateshwor Temple",
+    subtitle: "Oldest ritual object in the complex, pre-300 CE",
+    direction: "You're standing at the oldest layer of Pashupatinath — a plain stone shivalinga believed to predate the temple itself, and the legendary site of Arjuna's penance from the Mahabharata. Continue on the trail.",
+    question: "Have you reached a temple dedicated to Shiva as the silent teacher — Dakshinamurti?"
+  },
+  {
+    code: "PASHU-10",
+    name: "Dakshinamurti Temple",
+    subtitle: "Shiva as the Lord of Education",
+    direction: "This shrine honors Shiva as Dakshinamurti — the silent teacher worshipped by students and seekers. Now begin descending from the forested hillside toward Guheshwori.",
+    question: "Have you reached a quieter grove near the river, before Guheshwori?"
+  },
+  {
+    code: "PASHU-11",
+    name: "Shlesmantak Van (Sacred Grove)",
+    subtitle: "Contemplative pause point",
+    direction: "You're in Shlesmantak Van, historically used for meditation and quiet offering. Continue on toward Guheshwori Temple, the second-most important temple in the complex.",
+    question: "Can you see the Guheshwori Temple complex ahead?"
+  },
+  {
+    code: "PASHU-12",
+    name: "Guheshwori Temple",
+    subtitle: "Second most important temple — a Shakti Peeth",
+    direction: "This is Guheshwori, sacred to the Goddess and associated with Sati Devi, Shiva's first wife — closing the loop with the Main Temple at the start of your walk. Continue toward the nearby ghat.",
+    question: "Have you reached the ghat beside Guheshwori Temple?"
+  },
+  {
+    code: "PASHU-13",
+    name: "Guheshwori Ghat",
+    subtitle: "Ritual bathing ghat near Guheshwori",
+    direction: "You're at Guheshwori Ghat, used for ritual bathing connected to Goddess worship. Now head back toward the western core of the complex, to Rajarajeshwari Temple.",
+    question: "Have you reached a single-storied temple with a brass-plated roof — Rajarajeshwari?"
+  },
+  {
+    code: "PASHU-14",
+    name: "Rajarajeshwari (Nawadurga) Temple",
+    subtitle: "Brass-roofed temple with Ashta Bhairav woodwork",
+    direction: "Notice the carved struts depicting the Ashta Bhairav — the eight fierce forms of Shiva. Continue just south to find a cluster of four small shrines — Char Shivalaya.",
+    question: "Can you see a small cluster of four Shivalaya shrines nearby?"
+  },
+  {
+    code: "PASHU-15",
+    name: "Char Shivalaya",
+    subtitle: "Cluster of four Shivalaya shrines",
+    direction: "These four shrines are easy to miss but part of the dense concentration of Shiva shrines in the core. Head north of the main temple to find Rudragadeshwor.",
+    question: "Have you found the shrine with a shivalinga set inside a deep pit — Rudragadeshwor?"
+  },
+  {
+    code: "PASHU-16",
+    name: "Rudragadeshwor Temple",
+    subtitle: "Shivalinga set inside a deep pit",
+    direction: "Notice how this shivalinga sits in a pit, unlike the raised platforms elsewhere. Now head to the eastern riverbank for a row of miniature shrines.",
+    question: "Can you see a row of many small shivalinga shrines along the riverbank?"
+  },
+  {
+    code: "PASHU-17",
+    name: "Pandhra Shivalaya",
+    subtitle: "Row of 15 miniature shivalinga shrines",
+    direction: "This striking row of fifteen miniature shrines lines the eastern riverbank — one of the most photogenic spots in the complex. Continue to find two more goddess shrines nearby.",
+    question: "Have you found the two-roofed Vatsaleshwori shrine and Bhuwaneshwori nearby?"
+  },
+  {
+    code: "PASHU-18",
+    name: "Vatsaleshwori & Bhuwaneshwori Temples",
+    subtitle: "Goddess shrines within the core",
+    direction: "Vatsaleshwori (two-roofed, Nepali pagoda style) and Bhuwaneshwori (tied to the Trishul Yatra festival) round out the core complex. From here, exit the core and head to the outer periphery, across the street.",
+    question: "Have you exited the core complex and reached the street outside?"
+  },
+  {
+    code: "PASHU-19",
+    name: "Outer Periphery",
+    subtitle: "Jayabageshwori, Chandra Vinayak, Charumati Vihar, Bankali",
+    direction: "You've reached the outer periphery — Jayabageshwori Temple, Chandra Vinayak (one of the four protective Ganesh temples of the Kathmandu Valley), the Buddhist Charumati Vihar, and Bankali Temple/Garden nearby. This is a good spot to end the walk and rest.",
+    question: "Have you explored the periphery and reached Bankali Garden to rest?"
+  }
+];
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let currentIndex = loadProgress(); // index of the NEXT stop to scan (0-based)
+let html5QrCode = null;
+let scannerRunning = false;
+
+function loadProgress(){
+  const v = parseInt(localStorage.getItem('pashu_progress') || '0', 10);
+  return isNaN(v) ? 0 : Math.min(v, STOPS.length);
+}
+function saveProgress(){
+  localStorage.setItem('pashu_progress', String(currentIndex));
+}
+function resetTrail(){
+  currentIndex = 0;
+  saveProgress();
+  renderAll();
+  showScanCard();
+}
+
+/* =========================================================
+   RENDERING
+   ========================================================= */
+function renderAll(){
+  renderProgress();
+  renderStopList();
+}
+
+function renderProgress(){
+  const pct = Math.round((currentIndex / STOPS.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent =
+    `Stop ${currentIndex} of ${STOPS.length}` + (currentIndex >= STOPS.length ? ' — Complete!' : '');
+}
+
+function renderStopList(){
+  const ul = document.getElementById('stopListUI');
+  ul.innerHTML = '';
+  STOPS.forEach((s, i) => {
+    const li = document.createElement('li');
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i < currentIndex ? ' done' : (i === currentIndex ? ' current' : ''));
+    dot.textContent = i < currentIndex ? '✓' : (i + 1);
+    const label = document.createElement('span');
+    label.textContent = s.name;
+    li.appendChild(dot);
+    li.appendChild(label);
+    ul.appendChild(li);
+  });
+}
+
+function showScanCard(){
+  document.getElementById('directionCard').classList.add('hidden');
+  document.getElementById('completionCard').classList.add('hidden');
+
+  if(currentIndex >= STOPS.length){
+    document.getElementById('scanCard').classList.add('hidden');
+    document.getElementById('completionCard').classList.remove('hidden');
+    stopScanner();
+    return;
+  }
+
+  document.getElementById('scanCard').classList.remove('hidden');
+  const target = STOPS[currentIndex];
+  document.getElementById('scanTargetTag').textContent = `STOP ${currentIndex + 1} OF ${STOPS.length}`;
+  document.getElementById('scanTargetName').textContent = `Scan the QR code at: ${target.name}`;
+  document.getElementById('statusMsg').innerHTML = '';
+  startScanner();
+}
+
+function showDirectionCard(stop, index){
+  document.getElementById('scanCard').classList.add('hidden');
+  document.getElementById('directionCard').classList.remove('hidden');
+  document.getElementById('dirStopTag').textContent = `STOP ${index + 1} OF ${STOPS.length}`;
+  document.getElementById('dirStopName').textContent = stop.name;
+  document.getElementById('dirStopSubtitle').textContent = stop.subtitle;
+  document.getElementById('dirText').innerHTML = `<strong>Directions:</strong> ${stop.direction}`;
+  document.getElementById('confirmQuestion').textContent = stop.question;
+  document.getElementById('confirmBlock').classList.remove('hidden');
+  document.getElementById('proceedBlock').classList.add('hidden');
+}
+
+function confirmVisible(isVisible){
+  if(isVisible){
+    document.getElementById('confirmBlock').classList.add('hidden');
+    document.getElementById('proceedBlock').classList.remove('hidden');
+    currentIndex += 1;
+    saveProgress();
+    renderProgress();
+    renderStopList();
+  } else {
+    // Not visible yet — keep showing directions, just nudge the user.
+    const box = document.getElementById('dirText');
+    box.innerHTML += `<br><br><em>Take a few more steps and look again — the landmark should come into view.</em>`;
+  }
+}
+
+function goToNextScan(){
+  showScanCard();
+}
+
+/* =========================================================
+   QR SCANNING (html5-qrcode)
+   ========================================================= */
+function startScanner(){
+  if(currentIndex >= STOPS.length) return;
+  const readerEl = document.getElementById('reader');
+  readerEl.classList.remove('hidden');
+  document.getElementById('resumeBtn').classList.add('hidden');
+
+  if(!html5QrCode){
+    html5QrCode = new Html5Qrcode("reader");
+  }
+  if(scannerRunning) return;
+
+  const config = { fps: 10, qrbox: { width: 240, height: 240 } };
+
+  html5QrCode.start(
+    { facingMode: "environment" },
+    config,
+    onScanSuccess,
+    onScanFailure
+  ).then(() => {
+    scannerRunning = true;
+  }).catch(err => {
+    setStatus('Could not access camera: ' + err, 'err');
+  });
+}
+
+function stopScanner(){
+  if(html5QrCode && scannerRunning){
+    html5QrCode.stop().then(() => {
+      scannerRunning = false;
+      document.getElementById('reader').classList.add('hidden');
+      document.getElementById('resumeBtn').classList.remove('hidden');
+    }).catch(() => {});
+  }
+}
+
+function onScanSuccess(decodedText){
+  const expected = STOPS[currentIndex];
+  if(!expected) return;
+
+  if(decodedText.trim() === expected.code){
+    setStatus(`✅ Correct code scanned for "${expected.name}"`, 'ok');
+    stopScanner();
+    showDirectionCard(expected, currentIndex);
+  } else {
+    // Check if it matches a different (wrong-order) stop, for a clearer message
+    const matchOther = STOPS.find(s => s.code === decodedText.trim());
+    if(matchOther){
+      setStatus(`⚠️ That's the code for "${matchOther.name}". Please scan the code for "${expected.name}" instead.`, 'err');
+    } else {
+      setStatus("⚠️ That QR code isn't recognized by this trail.", 'err');
+    }
+  }
+}
+
+function onScanFailure(){
+  // called continuously while no QR is in frame — intentionally silent
+}
+
+function setStatus(msg, type){
+  const el = document.getElementById('statusMsg');
+  el.className = 'status-msg ' + (type === 'ok' ? 'status-ok' : 'status-err');
+  el.textContent = msg;
+}
+
+/* =========================================================
+   ADMIN TAB — printable QR codes
+   ========================================================= */
+function renderAdminQRs(){
+  const grid = document.getElementById('qrGrid');
+  if(grid.dataset.rendered) return; // render once
+  grid.dataset.rendered = '1';
+  STOPS.forEach((s, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'qr-cell';
+    const canvasHolder = document.createElement('div');
+    cell.appendChild(canvasHolder);
+    const label = document.createElement('p');
+    label.textContent = `${i + 1}. ${s.name}`;
+    cell.appendChild(label);
+    grid.appendChild(cell);
+    new QRCode(canvasHolder, {
+      text: s.code,
+      width: 140,
+      height: 140,
+      colorDark: "#241a10",
+      colorLight: "#ffffff"
+    });
+  });
+}
+
+/* =========================================================
+   TABS
+   ========================================================= */
+function switchTab(tab){
+  const isVisit = tab === 'visit';
+  document.getElementById('tab-visit').classList.toggle('active', isVisit);
+  document.getElementById('tab-admin').classList.toggle('active', !isVisit);
+  document.getElementById('view-visit').classList.toggle('hidden', !isVisit);
+  document.getElementById('view-admin').classList.toggle('hidden', isVisit);
+
+  if(isVisit){
+    if(currentIndex < STOPS.length) startScanner();
+  } else {
+    stopScanner();
+    renderAdminQRs();
+  }
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+renderAll();
+showScanCard();
+</script>
+
+</body>
+</html>
